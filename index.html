@@ -940,10 +940,12 @@ select[data-v2]{font:inherit;font-size:15px;color:var(--ink);background:var(--ca
 /* home */
 .h2{padding-top:22px}
 .mk{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
-.mk .chips{display:flex;flex-wrap:wrap;gap:8px}
+.mk .chips{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 0;min-width:0}
 .mk .chip{font-size:15px;min-height:44px;padding:0 16px;border-radius:999px}
-.mk .chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.mk-r{display:flex;flex-wrap:wrap;gap:10px}
+.mk .chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg);display:inline-flex;align-items:center;gap:7px;padding-right:12px}
+.xi{width:14px;height:14px;flex:none}
+.mk .chips .lnk{padding:0 8px;min-height:44px;font-weight:600;white-space:nowrap;flex:none}
+.mk-r{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}.mk-r .lnk{font-weight:600}
 .mk0{background:var(--soft);border-radius:12px;padding:22px 24px}
 .mk0 h1{font-size:24px}.mk0 p{margin:6px 0 16px;color:var(--ink2);max-width:46em}
 .hg{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);grid-template-areas:"lead dates" "feed dates";column-gap:44px;align-items:start;margin-top:22px}
@@ -1059,9 +1061,10 @@ select[data-v2]{font:inherit;font-size:15px;color:var(--ink);background:var(--ca
   .h2{padding-top:14px}
   .mk0{padding:18px}.mk0 h1{font-size:21px}
   .mk .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px;max-width:100vw}
-  .mk0 .chips{flex-wrap:wrap;margin:0;padding:0}
+  .mk0 .chips,.mk .chips.wrap{flex-wrap:wrap;margin:0;padding:0}
+  .mk .chips{flex:1 1 100%}
   .mk .chip{flex:none}
-  .mk-r{width:100%;flex-wrap:nowrap}.mk-r>*{flex:1 1 0;min-width:0}.mk-r .ctx span{display:none}.mk-r select{width:100%}
+  .mk-r{width:100%;flex-wrap:nowrap}.mk-r>*{flex:1 1 0;min-width:0}.mk-r .ctx span{display:none}.mk-r select{width:100%}.mk-r .lnk{flex:0 0 auto;order:2;min-height:44px;font-weight:600}
   .lead{padding:20px}.lead h2{font-size:22px}.lead p{font-size:16px}
   .tl .today{padding-left:36px}
   .it-f{align-items:flex-start;flex-direction:column;gap:6px}.bts{margin:0}.bt,.tl2{min-height:44px}
@@ -2214,10 +2217,12 @@ document.addEventListener("click",function(e){ if(e.target.closest("#langSwitch"
    Overrides functions declared above; data comes from formal/news.json and formal/dates.json. */
 var CU=window.CURATION||{news:[],drop:{},dates:[],gov:[],prop:[]};
 var GOV={}, PROP={}; CU.gov.forEach(function(k){ GOV[k]=1; }); CU.prop.forEach(function(k){ PROP[k]=1; });
-var MK=(function(){ try{ var v=JSON.parse(store.get("mk")||"{}"); return {my:(v.my||[]).filter(isReg), at:v.at||"*"}; }catch(e){ return {my:[], at:"*"}; } })();
-if(MK.at!=="*" && MK.my.indexOf(MK.at)<0) MK.at="*";
+/* followed markets: MK.my is what the reader switched on; MK.at is the one market when exactly one is on, "*" otherwise */
+var MK={my:[],at:"*"}, MKALL=false;
+function useMk(list){ MK.my=list; MK.at=list.length===1?list[0]:"*"; }
+(function(){ try{ var v=JSON.parse(store.get("mk")||"{}"), my=(v.my||[]).filter(isReg); useMk(v.at&&v.at!=="*"&&my.indexOf(v.at)>=0?[v.at]:my); }catch(e){} })();
 var MSAT="", MORE={};
-function saveMk(){ store.set("mk", JSON.stringify(MK)); }
+function saveMk(){ store.set("mk", JSON.stringify({my:MK.my})); }
 function scopeRegs(){ return MK.at==="*" ? (MK.my.length?MK.my:REGS.map(function(r){return r.id;})) : [MK.at]; }
 function inScope(ms){ var s=scopeRegs(); return ms.some(function(m){ return s.indexOf(m)>=0; }); }
 function mdate(ds){ return LANG==="en" ? new Date(d(ds)).toLocaleDateString("en-GB",{day:"numeric",month:"short"}) : (+ds.slice(5,7))+" 月 "+(+ds.slice(8))+" 日"; }
@@ -2282,15 +2287,16 @@ function dLeft(ds){ var n=days(ds); return n===0?T("今天","Today"):T(n+" 天",
 function dateRow(x, multi){ return '<li class="dt'+(days(x.date)<=30?" soon":"")+'" data-row><div class="dt-n"><strong>'+dLeft(x.date)+'</strong><time>'+fmt(x.date)+'</time></div><div>'+(x.c?'<span class="mt">'+T("征求意见截止","Comments close")+'</span>':"")+'<a href="'+lawUrl(x.id)+'"'+(x.go?' data-goto="'+x.go+'"':"")+'>'+(multi?esc(regList(x.m))+SEP:"")+esc(x.t)+'</a>'+(x.a?'<p>'+T("建议：","Suggested: ")+esc(x.a)+'</p>':"")+'</div></li>'; }
 
 /* ---------- home ---------- */
+var MKTOP=REGS.map(function(r){ return [r.id, LIB.items.filter(function(i){return i.region===r.id&&!i.secondary;}).length]; }).sort(function(a,b){return b[1]-a[1];}).slice(0,8).map(function(t){return t[0];});
+var XI='<svg class="xi" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+/* every market chip is a toggle and keeps its place: first tap follows the market, second tap returns to the start */
 function marketBar(){
-  var multi=MK.my.length>1, chips=MK.my.map(function(m){ return '<button class="chip'+(MK.at===m?" on":"")+'" data-v2="mk" data-m="'+m+'" aria-pressed="'+(MK.at===m)+'">'+esc(regName(m))+'</button>'; }).join("");
-  if(multi) chips+='<button class="chip'+(MK.at==="*"?" on":"")+'" data-v2="mk" data-m="*" aria-pressed="'+(MK.at==="*")+'">'+T("全部","All")+'</button>';
-  var add='<select data-v2="add" aria-label="'+T("添加市场","Add a market")+'"><option value="">'+T("添加市场","Add a market")+'</option>'+REGS.filter(function(r){ return MK.my.indexOf(r.id)<0; }).map(function(r){ return '<option value="'+r.id+'">'+esc(T(r.zh,r.en))+'</option>'; }).join("")+'</select>';
-  if(!MK.my.length){
-    var top=REGS.slice().map(function(r){ return [r, LIB.items.filter(function(i){return i.region===r.id&&!i.secondary;}).length]; }).sort(function(a,b){return b[1]-a[1];}).slice(0,8);
-    return '<div class="mk0"><h1>'+T("选择关注的市场","Choose your markets")+'</h1><p>'+T("首页将只显示这些市场的政策变化和重要日期。可多选，系统会保存你的选择。","The home page will then show only changes and dates for those markets. Pick as many as you like; the choice is remembered.")+'</p><div class="mk"><div class="chips">'+top.map(function(t){ return '<button class="chip" data-v2="pick" data-m="'+t[0].id+'">'+esc(T(t[0].zh,t[0].en))+'</button>'; }).join("")+'</div><div class="mk-r">'+add.replace(T("添加市场","Add a market")+'</option>',T("其他市场","Other markets")+'</option>')+roleSel()+'</div></div></div>';
-  }
-  return '<h1 class="vh">'+T("我关注的市场","My markets")+'</h1><div class="mk"><div class="chips" role="group" aria-label="'+T("我关注的市场","My markets")+'">'+chips+'</div><div class="mk-r">'+add+roleSel()+'</div></div>';
+  var on=MK.my, rest=REGS.map(function(r){return r.id;}).filter(function(id){ return MKTOP.indexOf(id)<0; }), list=MKTOP.concat(rest.filter(function(id){ return MKALL||on.indexOf(id)>=0; }));
+  var chips=list.map(function(m){ var s=on.indexOf(m)>=0; return '<button class="chip'+(s?" on":"")+'" data-v2="mk" data-m="'+m+'" aria-pressed="'+s+'"'+(s?' title="'+T("再次点击取消选择","Tap again to clear")+'"':"")+'>'+esc(regName(m))+(s?XI:"")+'</button>'; }).join("")+
+    '<button class="lnk" data-v2="mkall" aria-expanded="'+MKALL+'">'+(MKALL?T("收起","Show fewer"):T("更多市场","More markets"))+'</button>';
+  var row='<div class="mk"><div class="chips'+(MKALL?" wrap":"")+'" role="group" aria-label="'+T("关注的市场","Markets")+'">'+chips+'</div><div class="mk-r">'+(on.length>1?'<button class="lnk" data-v2="mkclear">'+T("清除已选（"+on.length+"）","Clear ("+on.length+")")+'</button>':"")+roleSel()+'</div></div>';
+  if(on.length) return '<h1 class="vh">'+T("关注的市场","Markets")+'</h1>'+row;
+  return '<div class="mk0"><h1>'+T("选择关注的市场","Choose your markets")+'</h1><p>'+T("点选后，首页只显示这些市场的政策变化和重要日期。可多选，再次点击即可取消。","The home page then shows only policy changes and key dates for those markets. Pick as many as you like; tap again to clear.")+'</p>'+row+'</div>';
 }
 /* one update: status, title, what it means, key date, and what can be done with it */
 var EXT='<svg class="ex" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -2344,7 +2350,6 @@ home=function(){
   var fav=favItems.length?'<section class="rules"><h2>'+T("我的收藏","Saved policies")+'</h2><div class="card lrs">'+favItems.slice(0,3).map(libRow).join("")+'</div>'+(favItems.length>3?'<a class="lnk" href="#favorites">'+T("全部 "+favItems.length+" 项","All "+favItems.length)+'</a>':"")+'</section>':"";
   var search='<form class="hsearch" id="homeSearch" role="search"><input id="homeq" type="search" placeholder="'+T("搜索法规、国家或关键词，例如：德国、六价铬、户储","Search policies, countries or keywords")+'" aria-label="'+T("搜索","Search")+'" autocomplete="off"><button class="btn pri" type="submit">'+T("搜索","Search")+'</button></form>';
   return '<div class="h2" id="top">'+marketBar()+'<div class="hg">'+lead+dH+list+'</div>'+(multi?'<section class="rules" id="browse"><h2>'+T("按国家和地区浏览","Browse by market")+'</h2>'+regMini()+'</section>':rulesOf(MK.at))+fav+'<section class="rules"><h2>'+T("检索政策","Find a policy")+'</h2>'+search+'</section>'+
-    (!multi?'<p><button class="btn ghost" data-v2="drop" data-m="'+MK.at+'">'+T("取消关注"+regName(MK.at),"Stop following "+regName(MK.at))+'</button></p>':"")+
     '<p class="mut2 upd">'+T("数据更新于 ","Updated ")+fmt(META.legislative||META.built||LIB.asOf)+'</p></div>';
 };
 hlStart=function(){};
@@ -2471,19 +2476,23 @@ library=function(){ var h=_library(); h=h.replace('</p></section>',function(){ r
 
 /* ---------- events ---------- */
 document.addEventListener("click",function(e){ var b=e.target.closest("button[data-v2]"); if(!b) return; var k=b.getAttribute("data-v2"), m=b.getAttribute("data-m");
-  if(k==="mk"){ MK.at=m; MORE={}; }
-  else if(k==="pick"){ MK.my.push(m); MK.at=m; }
-  else if(k==="drop"){ MK.my=MK.my.filter(function(x){return x!==m;}); MK.at=MK.my[0]||"*"; MORE={}; saveMk(); rerender(); window.scrollTo(0,0); return; }
+  if(k==="mk"||k==="mkclear"){ useMk(k==="mkclear"?[]:(MK.my.indexOf(m)>=0?MK.my.filter(function(x){return x!==m;}):MK.my.concat(m))); if(!MK.my.length) MKALL=false; MORE={}; FT="all"; nMk=null; saveMk(); rerender();
+    var c=document.querySelector(k==="mk"?'[data-v2="mk"][data-m="'+m+'"]':'[data-v2="mk"]'); if(c) c.focus({preventScroll:true}); return; }
+  else if(k==="mkall"){ MKALL=!MKALL; rerender(); return; }
   else if(k==="ft"){ FT=b.getAttribute("data-k"); rerender(); var f=document.getElementById("latest"); if(f&&f.getBoundingClientRect().top<0) f.scrollIntoView(); return; }
   else if(k==="nst"){ nSt=b.getAttribute("data-k"); nN=20; rerender(); return; }
   else if(k==="more"){ var g=b.getAttribute("data-k"); MORE[g]=!MORE[g]; }
-  saveMk(); rerender(); });
+  rerender(); });
 document.addEventListener("change",function(e){ var k=e.target.getAttribute&&e.target.getAttribute("data-v2"), v=e.target.value; if(!k) return;
-  if(k==="role"){ role=v; store.set("role",v); } else if(k==="add"){ if(!v) return; if(MK.my.indexOf(v)<0) MK.my.push(v); MK.at=v; MORE={}; saveMk(); }
+  if(k==="role"){ role=v; store.set("role",v); }
   else if(k==="ms") MSAT=v; else if(k==="prod") prod=+v; else if(k==="nmk"){ nMk=v; nN=20; } else if(k==="nall"){ nAll=v==="1"; nN=20; } else if(k==="nrange"){ nRange=v; nN=20; }
   rerender(); });
 /* the whole row opens the analysis; links and buttons inside it keep their own target */
 document.addEventListener("click",function(e){ var w=e.target.closest("[data-row]"); if(!w||e.target.closest("a,button,select")||String(window.getSelection())) return; var a=w.querySelector('a[href^="#law-"]'); if(a) a.click(); });
+/* on phones the market row scrolls sideways: keep its position between renders, and start at the first selected market */
+var _render2=render;
+render=function(){ var o=document.querySelector(".mk .chips"), x=o?o.scrollLeft:null; _render2(); var n=document.querySelector(".mk .chips"); if(!n) return;
+  if(x!==null) n.scrollLeft=x; else { var f=n.querySelector(".on"); if(f&&f.offsetLeft+f.offsetWidth>n.offsetLeft+n.clientWidth) n.scrollLeft=f.offsetLeft-n.offsetLeft-16; } };
 
 render();
 /* section highlight */
